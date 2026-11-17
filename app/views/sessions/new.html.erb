@@ -1,0 +1,26 @@
+<% content_for :title, "ログイン" %>
+
+<section class="card" data-controller="passkey-login">
+  <h1>ログイン</h1>
+
+  <%= form_with url: session_path do |form| %>
+    <%= form.label :email_address, "メールアドレス" %>
+    <%# autocomplete に webauthn を含めると、入力欄の候補にパスキーが出る（Conditional UI） %>
+    <%= form.email_field :email_address, required: true, autofocus: true,
+          autocomplete: "username webauthn", value: params[:email_address] %>
+    <%= form.label :password, "パスワード" %>
+    <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72 %>
+    <%= form.submit "パスワードでログイン" %>
+  <% end %>
+
+  <div class="divider">または</div>
+
+  <button type="button" class="primary" data-passkey-login-target="button"
+          data-action="passkey-login#loginWithButton">パスキーでログイン</button>
+  <p class="message" data-kind="error" data-passkey-login-target="message" role="alert"></p>
+</section>
+
+<p class="links">
+  <%= link_to "アカウントを作成", new_registration_path %> ·
+  <%= link_to "パスワードを忘れた場合", new_password_path %>
+</p>

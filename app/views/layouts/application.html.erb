@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <title><%= content_for(:title) || "Passkey Demo" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <header class="header">
+      <%= link_to "Passkey Demo", root_path, class: "brand" %>
+      <% if authenticated? %>
+        <span class="muted"><%= Current.user.email_address %></span>
+        <%= button_to "ログアウト", session_path, method: :delete, class: "link-button" %>
+      <% end %>
+    </header>
+    <main class="container">
+      <%= tag.p(flash[:alert], class: "flash flash-alert") if flash[:alert] %>
+      <%= tag.p(flash[:notice], class: "flash flash-notice") if flash[:notice] %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+<% content_for :title, "パスキー" %>
+
+<section class="card" data-controller="passkey-registration">
+  <h1>パスキーを登録</h1>
+  <p class="muted">
+    この端末に秘密鍵が作られ、サーバーには公開鍵だけが保存されます。
+    鍵は <code><%= WebAuthn.configuration.rp_id %></code> に紐づき、ほかのサイトには出されません。
+  </p>
+  <form data-action="passkey-registration#register">
+    <label for="passkey_name">名前（任意）</label>
+    <input id="passkey_name" type="text" maxlength="<%= Passkey::NAME_MAX_LENGTH %>"
+           placeholder="例: MacBook の Touch ID" data-passkey-registration-target="name">
+    <button type="submit" class="primary" data-passkey-registration-target="button">パスキーを作成</button>
+  </form>
+  <p class="message" data-passkey-registration-target="message" role="status"></p>
+</section>
+
+<section class="card">
+  <h2>登録済みのパスキー</h2>
+  <% if @passkeys.empty? %>
+    <p class="muted">まだありません。</p>
+  <% else %>
+    <ul class="passkeys">
+      <% @passkeys.each do |passkey| %>
+        <li>
+          <div>
+            <strong><%= passkey.name %></strong>
+            <div class="muted small">
+              登録: <%= passkey.created_at.to_fs(:db) %> ·
+              最終使用: <%= passkey.last_used_at ? passkey.last_used_at.to_fs(:db) : "未使用" %>
+            </div>
+          </div>
+          <%= button_to "削除", passkey_path(passkey), method: :delete, class: "danger",
+                form: { data: { turbo_confirm: "「#{passkey.name}」を削除しますか？" } } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
