@@ -1,0 +1,62 @@
+# 本番向けのイメージ（Dockerfile）と MySQL を、手元でまとめて動かす。
+#   cp .env.example .env   # SECRET_KEY_BASE を設定する
+#   docker compose up --build
+name: passkey_demo
+
+x-app-environment: &app-environment
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:?.env に SECRET_KEY_BASE を設定してください（.env.example を参照）}
+  DB_HOST: db
+  PASSKEY_DEMO_DATABASE_USERNAME: ${PASSKEY_DEMO_DATABASE_USERNAME:-passkey_demo}
+  PASSKEY_DEMO_DATABASE_PASSWORD: ${PASSKEY_DEMO_DATABASE_PASSWORD:-passkey_demo}
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${WEB_PORT:-3000}}
+  APP_RP_ID: ${APP_RP_ID:-localhost}
+
+services:
+  web:
+    build: .
+    image: passkey_demo:compose
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # テストを実行する。docker compose run --rm test
+  test:
+    build: .
+    image: passkey_demo:compose
+    profiles: ["test"]
+    environment:
+      <<: *app-environment
+      RAILS_ENV: test
+      # test/test_helpers/webauthn_test_helper.rb の ORIGIN に合わせる
+      APP_ORIGIN: http://localhost:3000
+      APP_RP_ID: localhost
+    command: ["bash", "-c", "bin/rails db:prepare && bin/rails test"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PASSKEY_DEMO_DATABASE_ROOT_PASSWORD:-root}
+      MYSQL_USER: ${PASSKEY_DEMO_DATABASE_USERNAME:-passkey_demo}
+      MYSQL_PASSWORD: ${PASSKEY_DEMO_DATABASE_PASSWORD:-passkey_demo}
+    ports:
+      # ホストで bin/rails を動かすときに接続できるよう、ループバックにだけ公開する
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  mysql-data:

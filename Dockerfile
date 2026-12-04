@@ -3,7 +3,8 @@
 
 # This Dockerfile is designed for production, not development. Build'n'run by hand:
 # docker build -t passkey_demo .
-# docker run -d -p 3000:3000 -e RAILS_MASTER_KEY=<value from config/master.key> --name passkey_demo passkey_demo
+# docker run -d -p 3000:3000 -e RAILS_MASTER_KEY=<value from config/master.key> -e DB_HOST=<mysql host> -e PASSKEY_DEMO_DATABASE_PASSWORD=<password> --name passkey_demo passkey_demo
+# To run the app together with MySQL, use compose.yaml: docker compose up --build
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
@@ -16,7 +17,7 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 sqlite3 && \
+    apt-get install --no-install-recommends -y curl default-mysql-client libjemalloc2 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
@@ -30,9 +31,11 @@ ENV RAILS_ENV="production" \
 # Throw-away build stage to reduce size of final image
 FROM base AS build
 
-# Install packages needed to build gems (libssl-dev: the openssl gem pulled in by webauthn builds a native extension)
+# Install packages needed to build gems
+# - default-libmysqlclient-dev: the mysql2 gem
+# - libssl-dev: the openssl gem pulled in by webauthn builds a native extension
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libssl-dev libyaml-dev pkg-config && \
+    apt-get install --no-install-recommends -y build-essential default-libmysqlclient-dev git libssl-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
@@ -54,9 +57,8 @@ RUN bundle exec bootsnap precompile -j 1 app/ lib/
 # Precompiling assets for production without requiring secret RAILS_MASTER_KEY
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
-# The directories are not tracked by git, so create them here. The rails user must own
-# storage/ for the SQLite databases, including when it is mounted as a volume.
-RUN mkdir -p log tmp storage
+# The directories are not tracked by git, so create them here.
+RUN mkdir -p log tmp
 
 
 # Final stage for app image

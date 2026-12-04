@@ -18,7 +18,7 @@
 /log/*
 /tmp/*
 
-# Ignore storage (uploaded files in development and any SQLite databases).
+# Ignore storage (uploaded files in development).
 /storage/*
 
 # Ignore assets.
