@@ -17,6 +17,23 @@ bin/rails server   # http://localhost:3000
 `localhost` 以外で動かす場合は `APP_ORIGIN`（例: `https://example.com`）と `APP_RP_ID`（例: `example.com`）を設定します。
 `rp_id` を変えると、それまでに登録したパスキーは使えなくなります。
 
+## Docker で動かす
+
+`Dockerfile` は、本番向けのイメージを作ります。Rails 8.1 の `rails new` が生成する構成に合わせています。
+
+```sh
+docker build -t passkey_demo .
+docker run -d -p 3000:3000 \
+  -e SECRET_KEY_BASE="$(openssl rand -hex 64)" \
+  -v passkey_demo_storage:/rails/storage \
+  --name passkey_demo passkey_demo
+```
+
+- `SECRET_KEY_BASE` の代わりに、`RAILS_MASTER_KEY`（`config/master.key` の値）を渡せます
+- SQLite のデータベースは `/rails/storage` に作られるので、volume に置いて永続化します
+- `localhost:3000` 以外で動かす場合は、`APP_ORIGIN` と `APP_RP_ID` も渡します
+- 開発用のコンテナは、このイメージではなく devcontainer で用意する想定です
+
 ## 資料との対応
 
 | 資料 | ファイル |
